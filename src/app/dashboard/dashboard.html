@@ -1,0 +1,99 @@
+<div class="dashboard-container">
+	<h2>Crypto Dashboard</h2>
+		<mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
+			<mat-label>Search</mat-label>
+			<input matInput [(ngModel)]="searchTerm" (ngModelChange)="applyFilter()" placeholder="Search by name or symbol">
+		</mat-form-field>
+		<button mat-raised-button color="primary" style="margin-bottom: 16px;" (click)="clearFilters()">Clear Filters</button>
+
+	<div *ngIf="loading" style="text-align:center; margin: 32px 0;">
+		<mat-spinner></mat-spinner>
+		<p>Loading data...</p>
+	</div>
+
+		<table mat-table [dataSource]="pagedCryptos" class="mat-elevation-z8" *ngIf="!loading && filteredCryptos.length">
+		<ng-container matColumnDef="image">
+			<th mat-header-cell *matHeaderCellDef>Symbol</th>
+			<td mat-cell *matCellDef="let crypto">
+				<img [src]="crypto.image" alt="{{crypto.symbol}}" width="32" height="32" style="vertical-align:middle; margin-right:8px;">
+				{{ crypto.symbol }}
+			</td>
+		</ng-container>
+
+		<ng-container matColumnDef="name">
+			<th mat-header-cell *matHeaderCellDef (click)="sortData('name')" style="cursor:pointer;">Name
+				<span *ngIf="sortColumn === 'name'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+			</th>
+			<td mat-cell *matCellDef="let crypto">{{ crypto.name }}</td>
+		</ng-container>
+
+		<ng-container matColumnDef="price">
+			<th mat-header-cell *matHeaderCellDef (click)="sortData('price')" style="cursor:pointer;">Price
+				<span *ngIf="sortColumn === 'price'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+			</th>
+			<td mat-cell *matCellDef="let crypto">${{ crypto.price }}</td>
+		</ng-container>
+
+		<ng-container matColumnDef="marketCap">
+			<th mat-header-cell *matHeaderCellDef (click)="sortData('marketCap')" style="cursor:pointer;">Market Cap
+				<span *ngIf="sortColumn === 'marketCap'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+			</th>
+			<td mat-cell *matCellDef="let crypto">${{ crypto.marketCap }}</td>
+		</ng-container>
+
+		<ng-container matColumnDef="priceChange24h">
+			<th mat-header-cell *matHeaderCellDef (click)="sortData('priceChange24h')" style="cursor:pointer;">24h Change
+				<span *ngIf="sortColumn === 'priceChange24h'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+			</th>
+			<td mat-cell *matCellDef="let crypto">
+						<span [ngStyle]="{color: crypto.priceChange24h >= 0 ? 'green' : 'red'}">
+							{{ crypto.priceChange24h | number:'1.2-2' }}
+						</span>
+			</td>
+		</ng-container>
+
+		<tr mat-header-row *matHeaderRowDef="['image', 'name', 'price', 'marketCap', 'priceChange24h']"></tr>
+		<tr mat-row *matRowDef="let row; columns: ['image', 'name', 'price', 'marketCap', 'priceChange24h'];" (click)="openDetails(row)" style="cursor:pointer;"></tr>
+		<div *ngIf="showDetailsModal && selectedCrypto" class="details-modal">
+			<div class="details-content">
+				<h3>{{ selectedCrypto.name }} ({{ selectedCrypto.symbol }})</h3>
+				<img [src]="selectedCrypto.image" alt="{{selectedCrypto.symbol}}" width="48" height="48" style="margin-bottom:8px;">
+				<p><strong>Price:</strong> ${{ selectedCrypto.price }}</p>
+				<p><strong>Market Cap:</strong> ${{ selectedCrypto.marketCap }}</p>
+				<p><strong>24h Change:</strong> {{ selectedCrypto.priceChange24h | number:'1.2-2' }}</p>
+				<div *ngIf="chartLoading" style="text-align:center; margin:16px 0;">
+					<mat-spinner></mat-spinner>
+					<p>Loading chart...</p>
+				</div>
+				<div *ngIf="!chartLoading">
+					<ngx-charts-line-chart
+						[view]="chartView"
+						[scheme]="chartColorScheme"
+						[results]="chartData"
+						[legend]="false"
+						[xAxis]="true"
+						[yAxis]="true"
+						[autoScale]="true"
+						[timeline]="true"
+						[showXAxisLabel]="true"
+						[showYAxisLabel]="true"
+						[xAxisLabel]="'Date'"
+						[yAxisLabel]="'Price (USD)'"
+						style="max-width: 100%; height: 300px;">
+					</ngx-charts-line-chart>
+				</div>
+				<button mat-raised-button color="accent" (click)="closeDetails()">Close</button>
+			</div>
+			<div class="details-backdrop" (click)="closeDetails()"></div>
+		</div>
+	</table>
+
+	<mat-paginator
+		[length]="filteredCryptos.length"
+		[pageSize]="pageSize"
+		[pageIndex]="pageIndex"
+		[pageSizeOptions]="[5, 10, 20]"
+		(page)="onPageChange($event)">
+	</mat-paginator>
+	<p *ngIf="!loading && !filteredCryptos.length">No cryptos found.</p>
+</div>
