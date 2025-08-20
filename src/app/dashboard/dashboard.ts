@@ -15,15 +15,14 @@ import { NgxChartsModule } from '@swimlane/ngx-charts';
 // Ensure the Crypto interface includes image and priceChange24h
 
 @Component({
-  selector: 'app-dashboard',
-  standalone: true,
-  imports: [CommonModule, MatTableModule, MatPaginatorModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, 
-// TODO: `HttpClientModule` should not be imported into a component directly.
-// Please refactor the code to add `provideHttpClient()` call to the provider list in the
-// application bootstrap logic and remove the `HttpClientModule` import from this component.
-HttpClientModule, FormsModule, NgChartsModule, NgxChartsModule],
-  templateUrl: './dashboard.html',
-  styleUrls: ['./dashboard.scss']
+    selector: 'app-dashboard',
+    imports: [CommonModule, MatTableModule, MatPaginatorModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule,
+        // TODO: `HttpClientModule` should not be imported into a component directly.
+        // Please refactor the code to add `provideHttpClient()` call to the provider list in the
+        // application bootstrap logic and remove the `HttpClientModule` import from this component.
+        HttpClientModule, FormsModule, NgChartsModule, NgxChartsModule],
+    templateUrl: './dashboard.html',
+    styleUrls: ['./dashboard.scss']
 })
 export class Dashboard {
   chartData: any[] = [];
