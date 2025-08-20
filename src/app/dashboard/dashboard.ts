@@ -1,34 +1,33 @@
+import { Component, ViewChild } from '@angular/core';
+import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Component, OnInit, ViewChild } from '@angular/core';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatTableModule } from '@angular/material/table';
-import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatTableModule } from '@angular/material/table';
+import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { CommonModule } from '@angular/common';
-import {} from '@angular/common/http';
+import { MatPaginator } from '@angular/material/paginator';
 import { CryptoService } from '../services/crypto.service';
-import { NgChartsModule } from 'ng2-charts';
 import { Crypto } from '../models/crypto.model';
-import { NgxChartsModule } from '@swimlane/ngx-charts';
 // Ensure the Crypto interface includes image and priceChange24h
 
 @Component({
     selector: 'app-dashboard',
-    imports: [CommonModule, MatTableModule, MatPaginatorModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule,
-        // TODO: `HttpClientModule` should not be imported into a component directly.
-        // Please refactor the code to add `provideHttpClient()` call to the provider list in the
-        // application bootstrap logic and remove the `HttpClientModule` import from this component.
-        HttpClientModule, FormsModule, NgChartsModule, NgxChartsModule],
+    imports: [
+      CommonModule,
+      FormsModule,
+      MatFormFieldModule,
+      MatInputModule,
+      MatTableModule,
+      MatPaginatorModule,
+      MatProgressSpinnerModule,
+      DecimalPipe
+    ],
     templateUrl: './dashboard.html',
     styleUrls: ['./dashboard.scss']
 })
 export class Dashboard {
-  chartData: any[] = [];
-  chartLoading = false;
-  chartView: [number, number] = [600, 300];
-  chartColorScheme = { domain: ['#3f51b5'] };
+  // ...existing code...
   showDetailsModal = false;
   selectedCrypto: Crypto | null = null;
   cryptos: Crypto[] = [];
@@ -155,23 +154,10 @@ export class Dashboard {
   openDetails(crypto: Crypto): void {
     this.selectedCrypto = crypto;
     this.showDetailsModal = true;
-    this.chartLoading = true;
-    this.cryptoService.getCryptoHistory(crypto.id.toString(), 30).subscribe((result) => {
-      const prices = result.prices || [];
-      this.chartData = [{
-        name: `${crypto.name} Price (USD)`,
-        series: prices.map((p: any) => ({
-          name: new Date(p[0]).toLocaleDateString(),
-          value: p[1]
-        }))
-      }];
-      this.chartLoading = false;
-    });
   }
 
   closeDetails(): void {
     this.showDetailsModal = false;
     this.selectedCrypto = null;
-    this.chartData = [];
   }
 }

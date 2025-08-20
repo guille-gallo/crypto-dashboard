@@ -61,27 +61,6 @@
 				<p><strong>Price:</strong> ${{ selectedCrypto.price }}</p>
 				<p><strong>Market Cap:</strong> ${{ selectedCrypto.marketCap }}</p>
 				<p><strong>24h Change:</strong> {{ selectedCrypto.priceChange24h | number:'1.2-2' }}</p>
-				<div *ngIf="chartLoading" style="text-align:center; margin:16px 0;">
-					<mat-spinner></mat-spinner>
-					<p>Loading chart...</p>
-				</div>
-				<div *ngIf="!chartLoading">
-					<ngx-charts-line-chart
-						[view]="chartView"
-						[scheme]="chartColorScheme"
-						[results]="chartData"
-						[legend]="false"
-						[xAxis]="true"
-						[yAxis]="true"
-						[autoScale]="true"
-						[timeline]="true"
-						[showXAxisLabel]="true"
-						[showYAxisLabel]="true"
-						[xAxisLabel]="'Date'"
-						[yAxisLabel]="'Price (USD)'"
-						style="max-width: 100%; height: 300px;">
-					</ngx-charts-line-chart>
-				</div>
 				<button mat-raised-button color="accent" (click)="closeDetails()">Close</button>
 			</div>
 			<div class="details-backdrop" (click)="closeDetails()"></div>
