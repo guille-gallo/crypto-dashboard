@@ -1,11 +1,12 @@
 import { Component, ViewChild } from '@angular/core';
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatButtonModule } from '@angular/material/button';
 import { MatPaginator } from '@angular/material/paginator';
 import { CryptoService } from '../services/crypto.service';
 import { Crypto } from '../models/crypto.model';
@@ -21,7 +22,7 @@ import { Crypto } from '../models/crypto.model';
       MatTableModule,
       MatPaginatorModule,
       MatProgressSpinnerModule,
-      DecimalPipe
+      MatButtonModule
     ],
     templateUrl: './dashboard.html',
     styleUrls: ['./dashboard.scss']
@@ -30,6 +31,7 @@ export class Dashboard {
   // ...existing code...
   showDetailsModal = false;
   selectedCrypto: Crypto | null = null;
+  selectedCryptoDetails: any = null;
   cryptos: Crypto[] = [];
   filteredCryptos: Crypto[] = [];
   pagedCryptos: Crypto[] = [];
@@ -37,6 +39,9 @@ export class Dashboard {
   pageSize = 5;
   pageIndex = 0;
   loading = false;
+  error: string | null = null;
+  detailsLoading = false;
+  detailsError: string | null = null;
   sortColumn: string = '';
   sortDirection: 'asc' | 'desc' = 'asc';
 
@@ -48,16 +53,29 @@ export class Dashboard {
 
   fetchCryptos(): void {
     this.loading = true;
+    this.error = null;
     console.debug('[Dashboard] Subscribing to getCryptos()');
-    this.cryptoService.getCryptos().subscribe((data) => {
-      console.debug('[Dashboard] Received cryptos:', data);
-      this.cryptos = data;
-      this.filteredCryptos = data;
-      this.pageIndex = 0;
-      this.sortColumn = '';
-      this.loading = false;
-      this.updatePagedCryptos();
+    this.cryptoService.getCryptos().subscribe({
+      next: (data) => {
+        console.debug('[Dashboard] Received cryptos:', data);
+        this.cryptos = data;
+        this.filteredCryptos = data;
+        this.pageIndex = 0;
+        this.sortColumn = '';
+        this.loading = false;
+        this.error = null;
+        this.updatePagedCryptos();
+      },
+      error: (error) => {
+        console.error('[Dashboard] Error fetching cryptos:', error);
+        this.loading = false;
+        this.error = error.message || 'Failed to load cryptocurrency data. Please try again.';
+      }
     });
+  }
+
+  retryFetch(): void {
+    this.fetchCryptos();
   }
 
   applyFilter(): void {
@@ -93,6 +111,10 @@ export class Dashboard {
       let valA: any;
       let valB: any;
       switch (column) {
+        case 'rank':
+          valA = a.rank;
+          valB = b.rank;
+          break;
         case 'name':
           valA = a.name;
           valB = b.name;
@@ -153,11 +175,30 @@ export class Dashboard {
 
   openDetails(crypto: Crypto): void {
     this.selectedCrypto = crypto;
+    this.selectedCryptoDetails = null;
     this.showDetailsModal = true;
+    this.detailsLoading = true;
+    this.detailsError = null;
+
+    // Fetch detailed information
+    this.cryptoService.getCryptoDetails(crypto.id).subscribe({
+      next: (details) => {
+        console.debug('[Dashboard] Received crypto details:', details);
+        this.selectedCryptoDetails = details;
+        this.detailsLoading = false;
+      },
+      error: (error) => {
+        console.error('[Dashboard] Error fetching crypto details:', error);
+        this.detailsLoading = false;
+        this.detailsError = error.message || 'Failed to load detailed information.';
+      }
+    });
   }
 
   closeDetails(): void {
     this.showDetailsModal = false;
     this.selectedCrypto = null;
+    this.selectedCryptoDetails = null;
+    this.detailsError = null;
   }
 }

@@ -1,17 +1,36 @@
 <div class="dashboard-container">
 	<h2>Crypto Dashboard</h2>
-		<mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
-			<mat-label>Search</mat-label>
-			<input matInput [(ngModel)]="searchTerm" (ngModelChange)="applyFilter()" placeholder="Search by name or symbol">
-		</mat-form-field>
-		<button mat-raised-button color="primary" style="margin-bottom: 16px;" (click)="clearFilters()">Clear Filters</button>
+	<mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
+		<mat-label>Search</mat-label>
+		<input matInput [(ngModel)]="searchTerm" (ngModelChange)="applyFilter()" placeholder="Search by name or symbol">
+	</mat-form-field>
+	<button mat-raised-button color="primary" style="margin-bottom: 16px;" (click)="clearFilters()">Clear Filters</button>
 
 	<div *ngIf="loading" style="text-align:center; margin: 32px 0;">
 		<mat-spinner></mat-spinner>
 		<p>Loading data...</p>
 	</div>
 
-		<table mat-table [dataSource]="pagedCryptos" class="mat-elevation-z8" *ngIf="!loading && filteredCryptos.length">
+	<!-- Error State -->
+	<div *ngIf="error && !loading" style="text-align: center; margin: 32px 0; padding: 16px; border: 1px solid #f44336; border-radius: 4px; background-color: #ffebee;">
+		<p style="color: #d32f2f; margin-bottom: 16px;">{{ error }}</p>
+		<button mat-raised-button color="primary" (click)="retryFetch()">Retry</button>
+	</div>
+
+	<!-- Empty State -->
+	<div *ngIf="!loading && !error && filteredCryptos.length === 0 && cryptos.length > 0" style="text-align: center; margin: 32px 0;">
+		<p>No cryptocurrencies found matching your search.</p>
+		<button mat-raised-button color="primary" (click)="clearFilters()">Clear Filters</button>
+	</div>
+
+	<table mat-table [dataSource]="pagedCryptos" class="mat-elevation-z8" *ngIf="!loading && !error && filteredCryptos.length">
+		<ng-container matColumnDef="rank">
+			<th mat-header-cell *matHeaderCellDef (click)="sortData('rank')" style="cursor:pointer;">Rank
+				<span *ngIf="sortColumn === 'rank'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+			</th>
+			<td mat-cell *matCellDef="let crypto">#{{ crypto.rank }}</td>
+		</ng-container>
+
 		<ng-container matColumnDef="image">
 			<th mat-header-cell *matHeaderCellDef>Symbol</th>
 			<td mat-cell *matCellDef="let crypto">
@@ -31,14 +50,14 @@
 			<th mat-header-cell *matHeaderCellDef (click)="sortData('price')" style="cursor:pointer;">Price
 				<span *ngIf="sortColumn === 'price'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
 			</th>
-			<td mat-cell *matCellDef="let crypto">${{ crypto.price }}</td>
+			<td mat-cell *matCellDef="let crypto">${{ crypto.price | number:'1.2-8' }}</td>
 		</ng-container>
 
 		<ng-container matColumnDef="marketCap">
 			<th mat-header-cell *matHeaderCellDef (click)="sortData('marketCap')" style="cursor:pointer;">Market Cap
 				<span *ngIf="sortColumn === 'marketCap'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
 			</th>
-			<td mat-cell *matCellDef="let crypto">${{ crypto.marketCap }}</td>
+			<td mat-cell *matCellDef="let crypto">${{ crypto.marketCap | number:'1.0-0' }}</td>
 		</ng-container>
 
 		<ng-container matColumnDef="priceChange24h">
@@ -46,25 +65,14 @@
 				<span *ngIf="sortColumn === 'priceChange24h'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
 			</th>
 			<td mat-cell *matCellDef="let crypto">
-						<span [ngStyle]="{color: crypto.priceChange24h >= 0 ? 'green' : 'red'}">
-							{{ crypto.priceChange24h | number:'1.2-2' }}
-						</span>
+				<span [ngStyle]="{color: crypto.priceChange24h >= 0 ? 'green' : 'red'}">
+					{{ crypto.priceChange24h | number:'1.2-2' }}%
+				</span>
 			</td>
 		</ng-container>
 
-		<tr mat-header-row *matHeaderRowDef="['image', 'name', 'price', 'marketCap', 'priceChange24h']"></tr>
-		<tr mat-row *matRowDef="let row; columns: ['image', 'name', 'price', 'marketCap', 'priceChange24h'];" (click)="openDetails(row)" style="cursor:pointer;"></tr>
-		<div *ngIf="showDetailsModal && selectedCrypto" class="details-modal">
-			<div class="details-content">
-				<h3>{{ selectedCrypto.name }} ({{ selectedCrypto.symbol }})</h3>
-				<img [src]="selectedCrypto.image" alt="{{selectedCrypto.symbol}}" width="48" height="48" style="margin-bottom:8px;">
-				<p><strong>Price:</strong> ${{ selectedCrypto.price }}</p>
-				<p><strong>Market Cap:</strong> ${{ selectedCrypto.marketCap }}</p>
-				<p><strong>24h Change:</strong> {{ selectedCrypto.priceChange24h | number:'1.2-2' }}</p>
-				<button mat-raised-button color="accent" (click)="closeDetails()">Close</button>
-			</div>
-			<div class="details-backdrop" (click)="closeDetails()"></div>
-		</div>
+		<tr mat-header-row *matHeaderRowDef="['rank', 'image', 'name', 'price', 'marketCap', 'priceChange24h']"></tr>
+		<tr mat-row *matRowDef="let row; columns: ['rank', 'image', 'name', 'price', 'marketCap', 'priceChange24h'];" (click)="openDetails(row)" style="cursor:pointer;"></tr>
 	</table>
 
 	<mat-paginator
@@ -72,7 +80,70 @@
 		[pageSize]="pageSize"
 		[pageIndex]="pageIndex"
 		[pageSizeOptions]="[5, 10, 20]"
-		(page)="onPageChange($event)">
+		(page)="onPageChange($event)"
+		*ngIf="!loading && !error && filteredCryptos.length">
 	</mat-paginator>
-	<p *ngIf="!loading && !filteredCryptos.length">No cryptos found.</p>
+
+	<p *ngIf="!loading && !error && !filteredCryptos.length && cryptos.length === 0">No cryptos found.</p>
+</div>
+
+<!-- Enhanced Details Modal -->
+<div *ngIf="showDetailsModal && selectedCrypto" class="details-modal">
+	<div class="details-content">
+		<h3>{{ selectedCrypto.name }} ({{ selectedCrypto.symbol }})</h3>
+		<img [src]="selectedCrypto.image" alt="{{selectedCrypto.symbol}}" width="64" height="64" style="margin-bottom:16px;">
+		
+		<!-- Basic Information -->
+		<div class="details-section">
+			<h4>Price Information</h4>
+			<p><strong>Current Price:</strong> ${{ selectedCrypto.price | number:'1.2-8' }}</p>
+			<p><strong>Market Cap:</strong> ${{ selectedCrypto.marketCap | number:'1.0-0' }}</p>
+			<p><strong>24h Change:</strong> 
+				<span [ngStyle]="{color: selectedCrypto.priceChange24h >= 0 ? 'green' : 'red'}">
+					{{ selectedCrypto.priceChange24h | number:'1.2-2' }}%
+				</span>
+			</p>
+		</div>
+
+		<!-- Loading detailed information -->
+		<div *ngIf="detailsLoading" style="text-align: center; margin: 16px 0;">
+			<mat-spinner diameter="30"></mat-spinner>
+			<p>Loading detailed information...</p>
+		</div>
+
+		<!-- Error loading details -->
+		<div *ngIf="detailsError && !detailsLoading" style="color: #d32f2f; margin: 16px 0;">
+			<p>{{ detailsError }}</p>
+		</div>
+
+		<!-- Enhanced Details -->
+		<div *ngIf="selectedCryptoDetails && !detailsLoading" class="details-section">
+			<h4>Additional Information</h4>
+			<p><strong>All-Time High:</strong> ${{ selectedCryptoDetails.market_data?.ath?.usd | number:'1.2-8' }}</p>
+			<p><strong>All-Time Low:</strong> ${{ selectedCryptoDetails.market_data?.atl?.usd | number:'1.2-8' }}</p>
+			<p><strong>Market Cap Rank:</strong> #{{ selectedCryptoDetails.market_cap_rank }}</p>
+			<p><strong>Total Supply:</strong> {{ selectedCryptoDetails.market_data?.total_supply | number:'1.0-0' }}</p>
+			<p><strong>Circulating Supply:</strong> {{ selectedCryptoDetails.market_data?.circulating_supply | number:'1.0-0' }}</p>
+			
+			<div *ngIf="selectedCryptoDetails.description?.en" class="description">
+				<h4>Description</h4>
+				<p [innerHTML]="selectedCryptoDetails.description.en.substring(0, 300) + '...'"></p>
+			</div>
+
+			<div *ngIf="selectedCryptoDetails.links" class="links">
+				<h4>Links</h4>
+				<p *ngIf="selectedCryptoDetails.links.homepage?.[0]">
+					<strong>Website:</strong> 
+					<a [href]="selectedCryptoDetails.links.homepage[0]" target="_blank">{{ selectedCryptoDetails.links.homepage[0] }}</a>
+				</p>
+				<p *ngIf="selectedCryptoDetails.links.blockchain_site?.[0]">
+					<strong>Explorer:</strong> 
+					<a [href]="selectedCryptoDetails.links.blockchain_site[0]" target="_blank">{{ selectedCryptoDetails.links.blockchain_site[0] }}</a>
+				</p>
+			</div>
+		</div>
+
+		<button mat-raised-button color="accent" (click)="closeDetails()" style="margin-top: 16px;">Close</button>
+	</div>
+	<div class="details-backdrop" (click)="closeDetails()"></div>
 </div>

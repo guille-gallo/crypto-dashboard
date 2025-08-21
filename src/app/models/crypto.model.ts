@@ -1,5 +1,6 @@
 export interface Crypto {
-  id: number;
+  id: string;
+  rank: number;
   name: string;
   symbol: string;
   price: number;
